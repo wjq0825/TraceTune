@@ -31,8 +31,11 @@ class EpcbRecord:
     def to_line(self) -> str:
         if not self.dirty and self.raw_line is not None:
             return self.raw_line
+        hdr: dict[str, Any] = {"type": self.type, "ticket": self.ticket}
+        if self.id or self.type.upper() != "DOCHEAD":
+            hdr["id"] = self.id
         header = json.dumps(
-            {"type": self.type, "ticket": self.ticket, "id": self.id},
+            hdr,
             ensure_ascii=False,
             separators=(",", ":"),
         )
@@ -119,11 +122,15 @@ class EpcbDocument:
 
 
 def parse_record_line(line: str, line_no: int = 0) -> EpcbRecord:
-    """Parse a single `header||payload|` line."""
+    """Parse a single `header||payload|` line (compatible with real JLCEDA Pro v4.1+ exports).
+
+    Handles:
+    - `DOCHEAD` records omitting `id` in header
+    - Empty-payload tombstones (`header|||`)
+    - Final line omitting trailing `|`
+    """
     stripped = line.rstrip("\r\n")
-    if not stripped.endswith("|"):
-        raise ValueError(f"Line {line_no}: record does not end with '|'")
-    content = stripped[:-1]
+    content = stripped[:-1] if stripped.endswith("|") else stripped
     sep_idx = content.find("||")
     if sep_idx < 0:
         raise ValueError(f"Line {line_no}: missing '||' separator")
@@ -131,21 +138,21 @@ def parse_record_line(line: str, line_no: int = 0) -> EpcbRecord:
     body_str = content[sep_idx + 2 :]
     try:
         header = json.loads(header_str)
-        body = json.loads(body_str)
+        body = {} if not body_str.strip() else json.loads(body_str)
     except json.JSONDecodeError as exc:
         raise ValueError(f"Line {line_no}: invalid JSON: {exc}") from exc
 
     if not isinstance(header, dict) or not isinstance(body, dict):
         raise ValueError(f"Line {line_no}: header and payload must be JSON objects")
 
-    for req in ("type", "ticket", "id"):
+    for req in ("type", "ticket"):
         if req not in header:
             raise ValueError(f"Line {line_no}: header missing required key '{req}'")
 
     return EpcbRecord(
         type=str(header["type"]),
         ticket=int(header["ticket"]),
-        id=str(header["id"]),
+        id=str(header.get("id", "")),
         body=body,
         raw_line=stripped,
         dirty=False,
@@ -153,9 +160,9 @@ def parse_record_line(line: str, line_no: int = 0) -> EpcbRecord:
 
 
 def load_epcb2(path: str | Path) -> EpcbDocument:
-    """Load an .epcb2 file into an EpcbDocument."""
+    """Load an .epcb2 file into an EpcbDocument (UTF-8 BOM-safe)."""
     p = Path(path)
-    text = p.read_text(encoding="utf-8")
+    text = p.read_text(encoding="utf-8-sig")
     sections: list[EpcbSection] = []
     current: EpcbSection | None = None
 
@@ -177,8 +184,15 @@ def load_epcb2(path: str | Path) -> EpcbDocument:
     return EpcbDocument(sections=sections, source_path=p)
 
 
-def find_epcb2_files(project_or_file: str | Path) -> list[Path]:
-    """Locate .epcb2 file(s) from either a direct file path or an .eprj3 folder."""
+def find_epcb2_files(
+    project_or_file: str | Path,
+    board_name: str | None = None,
+) -> list[Path]:
+    """Locate .epcb2 file(s) from either a direct file path or an .eprj3 folder.
+
+    When `board_name` is provided and multiple `.epcb2` boards exist in a project,
+    filters matches by exact filename, stem, or case-insensitive substring.
+    """
     p = Path(project_or_file)
     if p.is_file():
         if p.suffix.lower() == ".epcb2":
@@ -188,6 +202,16 @@ def find_epcb2_files(project_or_file: str | Path) -> list[Path]:
     pcb_dir = p / "pcb"
     if pcb_dir.is_dir():
         found = sorted(pcb_dir.glob("*.epcb2"))
-        if found:
-            return found
-    return sorted(p.rglob("*.epcb2"))
+    else:
+        found = []
+    if not found:
+        found = sorted(p.rglob("*.epcb2"))
+    if board_name and found:
+        needle = board_name.strip().lower()
+        exact = [f for f in found if f.name.lower() == needle or f.stem.lower() == needle]
+        if exact:
+            return exact
+        partial = [f for f in found if needle in f.name.lower()]
+        if partial:
+            return partial
+    return found
