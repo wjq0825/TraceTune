@@ -1,8 +1,8 @@
-# TraceTune 参赛演示视频分镜脚本（3 分 45 秒 · 对齐官方评审要点）
+# TraceTune 参赛演示视频分镜脚本（4 分 00 秒 · 对齐官方评审要点）
 
-> **发布标题建议**：`【开源工具】TraceTune：基于嘉立创EDA .eprj3 与 CLI 的高速 PCB 约束检查与 45° 避障自动等长引擎（含 MCP）`  
+> **发布标题建议**：`【开源工具】TraceTune：嘉立创EDA .eprj3 高速PCB约束检查、真IPC-2141阻抗、45°避障等长与硬件CI引擎（含8工具MCP）`  
 > **必填话题（简介 & 评论区置顶）**：`#嘉立创EDA AI生态热身赛`  
-> **录制规范**：1080P 60fps 录屏即可，不要求露脸；终端字体调大至 14–16pt；可配合 `scripts/demo_walkthrough.ps1` 一键按顺序演示，确保零敲错命令。
+> **录制规范**：1080P 60fps 录屏即可，不要求露脸；终端字体调大至 14–16pt；可配合 `scripts/demo_walkthrough.ps1` 按顺序演示，确保零敲错命令。
 
 ---
 
@@ -10,95 +10,95 @@
 
 | 幕次 | 时间段 | 对应官方核验项 | 核心画面 |
 | :---: | :---: | :--- | :--- |
-| **Scene 1** | 0:00 – 0:30 | 使用场景 & 目标用户 | 项目封面 + 高速 PCB 调等长痛点对比 |
-| **Scene 2** | 0:30 – 1:20 | 真实输入 & 核心操作（Case 1 DDR 字节组） | 终端运行 `analyze` → `tune` → 打开 HTML 双栏前后对比看板 |
-| **Scene 3** | 1:20 – 2:00 | 官方原生校验 & 无损性证明 | 运行 `tracetune diff` + `tracetune verify-live`（`lceda-pro format validate` 0 Error） |
-| **Scene 4** | 2:00 – 2:45 | **条件变化与异常处理**（Case 2 & Case 3） | 跨参考平面分割检出 + BGA 8 过孔避障 + `locked: true` 优雅降级 |
-| **Scene 5** | 2:45 – 3:20 | MCP 生态接入 & 多模型兼容矩阵 | 展示 `serve-mcp` 工具列表 + `run_model_compat_matrix.py` 13 厂商适配架构 |
-| **Scene 6** | 3:20 – 3:45 | 完成情况、现有限制 & 一键复现 | 展示目标验收表 + `python scripts/verify_all.py` 一键全绿复现 |
+| **Scene 1** | 0:00 – 0:25 | 使用场景 & 目标用户 | 项目封面 + 高速 PCB 调等长痛点 + 架构总览 |
+| **Scene 2** | 0:25 – 1:15 | 真实输入 & 核心操作（Case 1 DDR + Case 4 4 层等时/阻抗） | 终端运行 `analyze` → `tune --all` → `impedance`（真 IPC-2141 Z0/Zdiff）→ HTML 双栏对比看板 |
+| **Scene 3** | 1:15 – 2:10 | **真实 `.eprj3` 实机原生 DRC 闭环（Case 5）** | 572 行 11 颗真实 LCSC 器件 `.eprj3` 工程：`tracetune diff` 无损 + `verify-live --native-drc` 实机 `eda.pcb_Drc` **FAIL → PASS** + 嘉立创真实渲染前后 PNG |
+| **Scene 4** | 2:10 – 2:50 | **条件变化与异常处理**（Case 2 & Case 3 & Case 4） | 跨参考平面分割检出 + BGA 8 过孔避障（`850.000 mil`）+ `locked: true` 安全降级 + 跨层等时 `22.84 → 0.00 ps` |
+| **Scene 5** | 2:50 – 3:30 | 8 工具 MCP 生态 + 硬件 CI（SARIF 2.1.0）+ 13 厂商多模型 | `tracetune ci-gate` 输出 SARIF/PR Summary + `configs/mcp/` 5 客户端即拷即用 + `tracetune advise --list-providers` |
+| **Scene 6** | 3:30 – 4:00 | 完成情况、现有限制 & 一键复现 | 运行 `py scripts/verify_all.py` 展示 **46 项测试全绿 + 5 大基准案例 + MIT 开源** |
 
 ---
 
 ## 逐幕详细分镜与口播词
 
-### Scene 1（0:00 – 0:30）开场：痛点与定位
+### Scene 1（0:00 – 0:25）开场：痛点与定位
 * **画面**：
-  - 展示 GitHub 仓库首页 / `README.md` 标题与架构图。
-  - 快速切过一张 DDR 字节组调优前后的 HTML 对比图（左侧参差不齐，右侧整齐的 45° 蛇形等长线）。
+  - 展示 GitHub 仓库首页 / `README.md` 标题、MIT `LICENSE` 与架构要点。
+  - 快速展示 Case 5 真实嘉立创 Pro 渲染前后对比图（`outputs/real_eprj3/before_jlc_render.png` → `after_jlc_render.png`）。
 * **口播 / 字幕**：
   > 大家好，这是我参加 `#嘉立创EDA AI生态热身赛` 工具生态赛道的开源作品——**TraceTune**。  
-  > 它面向使用嘉立创 EDA 专业版画高速 PCB（比如 DDR、MIPI、HDMI、高速 QSPI）的硬件工程师和 AI Agent 开发者。  
-  > 传统手工拉蛇形等长、排查 3W 串扰和参考平面跨分割非常耗时，而且很容易撞到过孔触发 DRC。TraceTune 直接基于 `.eprj3`/`.epcb2` 工程文件与官方 `lceda-pro` CLI，用**确定性计算几何 + 多子窗口避障启发式求解器**实现全自动约束检查与 45° 蛇形等长调优。
+  > 它面向使用嘉立创 EDA 专业版设计高速 PCB（DDR、MIPI、高速 QSPI、高速总线）的硬件工程师与 AI Agent 开发者。  
+  > TraceTune 直接基于嘉立创 Pro 的纯文本 `.eprj3`/`.epcb2` 与官方 `lceda-pro` CLI，用**确定性计算几何 + 多子窗口避障求解 + 实机原生 DRC 闭环**，一站式实现高速 SI 体检、IPC-2141 阻抗/时序核查、45° 避障自动等长、硬件 CI 门禁与 8 工具 MCP 接入。
 
 ---
 
-### Scene 2（0:30 – 1:20）核心实操：Case 1 DDR 字节组自动调优
+### Scene 2（0:25 – 1:15）核心实操：Case 1 耦合差分对字节组 & Case 4 跨层等时/阻抗
 * **画面**：
-  - 终端运行：
+  - PowerShell 终端运行：
     ```powershell
     $env:PYTHONPATH = "src"
-    python -m tracetune.cli analyze examples/case1_ddr_byte_lane/ddr_byte0.epcb2
+    py -m tracetune.cli analyze examples/case1_ddr_byte_lane/ddr_byte0.epcb2
+    py -m tracetune.cli tune examples/case1_ddr_byte_lane/ddr_byte0.epcb2 --all -o outputs/demo_case1_tuned.epcb2
+    py -m tracetune.cli impedance examples/case4_multilayer_ddr4_stackup/ddr4_4layer.epcb2 --data-rate 3200 --freq-ghz 1.6
+    py -m tracetune.cli report examples/case4_multilayer_ddr4_stackup/ddr4_4layer.epcb2 --group DDR4_BYTE0 --mode delay --html -o outputs/demo_case4.html
     ```
-  - 高亮终端输出：`DDR_BYTE0` 6 条线初始 Skew 高达 **297.00 mil**，`DDR_DQS0` 差分对偏斜 **35.00 mil**。
-  - 终端运行调优并生成可视化 HTML 看板：
+  - 浏览器打开 `outputs/demo_case4.html`（及 Case 1 看板），高亮展示：
+    1. Case 1 组内 Skew **`297.00 → 0.00 mil`**，`DDR_DQS0` 差分对以 12 mil 同心等距耦合同步蛇形，违例 **`2 → 0`**；
+    2. Case 4 四层 DDR4 真 IPC-2141 阻抗（L16 带状线 `53.44 Ω`）与跨层飞行时间 Skew **`22.84 → 0.00 ps`**（避开禁布区与 L15 地平面挖孔，通过 DDR4-3200 UI 时序预算）。
+* **口播 / 字幕**：
+  > 先看 Case 1 的 DDR 字节组：一条 `tune --all` 命令，组内 Skew 从 **297 mil 降到 0.00 mil**，而且组内的 `DDR_DQS0` 差分对自动执行同心等距同步蛇形，完整保持 12 mil 耦合间距。  
+  > 再看 Case 4 四层 DDR4 叠层：`tracetune impedance` 直接读取 `LAYER_PHYS` 核算真 IPC-2141 单端微带/带状线 `Z0` 和差分 `Zdiff`；启用 `--mode delay` 跨层等时后，飞行时间 Skew 从 **22.84 ps 降到 0.00 ps**，同时绕开顶层禁布区与内层地平面挖孔。
+
+---
+
+### Scene 3（1:15 – 2:10）杀手级证明：Case 5 真实 `.eprj3` 工程实机原生 DRC `FAIL → PASS`
+* **画面**：
+  - 展示 `examples/case5_real_eprj3/` 真实工程结构（`.eprj3` 清单 + 原理图 + 572 行 `pcb/PCB1.epcb2`，11 颗真实 LCSC 器件、真实焊盘/过孔/铜皮/规则）。
+  - 终端运行语义 Diff 与实机无头 DRC 校验：
     ```powershell
-    python -m tracetune.cli tune examples/case1_ddr_byte_lane/ddr_byte0.epcb2 --group DDR_BYTE0 -o outputs/demo_case1_tuned.epcb2
-    python -m tracetune.cli report examples/case1_ddr_byte_lane/ddr_byte0.epcb2 --group DDR_BYTE0 --html -o outputs/demo_case1.html
+    py -m tracetune.cli diff examples/case5_real_eprj3/pcb/PCB1.epcb2 outputs/real_eprj3/tuned_PCB1.epcb2
+    py -m tracetune.cli verify-live examples/case5_real_eprj3 --lenient --native-drc
     ```
-  - 浏览器打开 `outputs/demo_case1.html`，鼠标滚动展示左右双栏 SVG 对比（清晰可见 45° 倒角蛇形线自动绕开了中间两颗 GND 过孔）。
+  - 并排展示真实嘉立创 Pro V4.1.140 无头渲染的前后 PNG 截图（`outputs/real_eprj3/before_jlc_render.png` vs `after_jlc_render.png`）及 `live_e2e_report.json` 关键字段：
+    - `Non-LINE lossless: True`
+    - 嘉立创原生 `eda.pcb_Net.getNetLength()`：`HS_DATA_BUS` Skew **`231.96 → 0.00016 mil`**，`HS_DIFF_PAIR` Skew **`41.42 → 0.00003 mil`**
+    - 嘉立创原生 `eda.pcb_Drc.check(true, false, false)`：**`FAIL`（1 项 Differential Pair Error）→ `PASS`（8 大类 DRC 全部 0 错误）**。
 * **口播 / 字幕**：
-  > 先看第一个基准案例：一个包含 6 条走线、带 `DDR_DQS0` 差分对和两颗 GND 过孔障碍的 DDR 字节组。  
-  > 运行 `tracetune analyze`，引擎立刻识别出组内 Skew 达到 297 mil。  
-  > 执行 `tracetune tune`，不到 1 秒，所有 5 条短线全部精确补长到基准线 1035 mil，组内 Skew 从 **297 mil 直接降到 0.00 mil**，违例从 2 项降为 0。  
-  > 打开自动生成的 HTML 看板，可以看到左右调优前后对比：生成的全部是 45 度倒角蛇形线，并且完美避开了板上的 GND 过孔，零碰撞、零锐角。
+  > 只有玩具测试板还不够。我们用嘉立创 EDA 专业版 V4.1.140 构建了一块完整的 4 层真实 `.eprj3` 工程（Case 5），包含 11 颗真实 LCSC 器件、原理图、内层地平面铺铜与完整 `RULE`。  
+  > 调优前，实机无头调用嘉立创原生 `eda.pcb_Drc` 报错 `FAIL`；经过 TraceTune 无损调优后，所有非走线图元 100% 字节无损，嘉立创原生测长误差小于万分之二 mil，**实机原生 PCB DRC 一次性从 FAIL 翻转为 PASS（0 错误）**！画面上看到的就是嘉立创引擎真实渲染出的调优前后板图。
 
 ---
 
-### Scene 3（1:20 – 2:00）可核验性：语义 Diff + 官方 `lceda-pro format validate` 零错误
+### Scene 4（2:10 – 2:50）条件变化与异常处理：跨分割检出 + BGA 过孔阵避障 + 锁定降级
 * **画面**：
-  - 终端运行：
+  - 展示 Case 2（`mipi_diff.epcb2`）HTML 看板：高亮红圈标注的 **L2 地平面跨分割（`SPLIT_PLANE_CROSSING`）**、**3W 串扰** 和 **90° 拐角**。
+  - 切到 Case 3（`bga_stress.epcb2`）的 `outputs/benchmarks/case3_bga_dense_obstacle/dashboard.html`：
+    1. `QSPI_D0` 穿过 8 颗密集 GND 过孔阵，在右侧无障碍子窗口精准补长至 **`850.000 mil`**（误差 `0.000 mil`）；
+    2. `QSPI_D1_LOCKED` 设为 `locked: true`，引擎拒绝篡改，输出 `LOCKED_OR_NO_RUN` 安全降级状态。
+* **口播 / 字幕**：
+  > 在复杂异常工况下，TraceTune 同样稳健可靠。  
+  > Case 2 自动检出参考平面跨分割、3W 串扰和直角拐角；Case 3 面对 8 颗密集 BGA 过孔，多子窗口求解器精准绕开障碍把 `QSPI_D0` 补到 850.000 mil，同时严格尊重 `locked: true` 锁定约束安全降级，绝不制造短路或撞孔。
+
+---
+
+### Scene 5（2:50 – 3:30）硬件 CI 质量门禁（SARIF 2.1.0）+ 8 工具 MCP + 13 厂商多模型
+* **画面**：
+  - 终端运行硬件 CI 门禁并展示生成的 PR Summary 与 SARIF 2.1.0：
     ```powershell
-    python -m tracetune.cli diff examples/case1_ddr_byte_lane/ddr_byte0.epcb2 outputs/demo_case1_tuned.epcb2
-    python -m tracetune.cli verify-live outputs/demo_case1_tuned.epcb2
+    py -m tracetune.cli ci-gate examples/case1_ddr_byte_lane/ddr_byte0.epcb2 --validate-format off --sarif outputs/demo.sarif --summary outputs/demo_pr.md
+    py -m tracetune.cli advise --list-providers
     ```
-  - 停顿 3 秒放大高亮两处关键输出：
-    1. `Non-LINE lossless: True`（证明非走线图元字节级 100% 未被篡改）
-    2. `"connected": true`, `"bridgeVersion": "4.1.140..."`, `"all_format_valid": true`, `"error": 0, "warning": 0`。
+  - 快速切过 `.github/workflows/tracetune-ci.yml` 与 `configs/mcp/` 目录（Claude Code / Cursor / Trae / Antigravity / QoderWork 5 套即拷即用 MCP JSON 配置，暴露全部 **8 个标准 MCP 工具**）。
 * **口播 / 字幕**：
-  > 工程工具最怕改坏文件。通过 `tracetune diff` 可以看到，引擎只精确修改了目标 5 条网络，其余所有 `META`、`NET`、`VIA`、`POLY` 记录 100% 字节级无损保留。  
-  > 再通过 `tracetune verify-live` 直接调用本地嘉立创 EDA 专业版 4.1.140 的官方 `format validate` 校验器——结果 `ok: true`，**0 Error、0 Warning**，确保调优后的工程文件可以直接被嘉立创 EDA 无缝加载。
+  > 在工具生态上，TraceTune 提供 `tracetune ci-gate` 硬件 CI 门禁，直接输出 GitHub Code Scanning 原生支持的 **SARIF 2.1.0**（精确标注 `.epcb2` 行号）与 PR Summary 报告，并附带开箱即用的 GitHub Actions 工作流。  
+  > 同时内置零依赖、完整符合 JSON-RPC 2.0 规范的 **8 工具 MCP Server**，仓库里准备好了 Claude Code、Cursor、Trae、Antigravity 和 QoderWork 的 5 套即拷即用配置，以及支持 13 家主流大模型的 `tracetune advise` 策略层。
 
 ---
 
-### Scene 4（2:00 – 2:45）条件变化与异常处理：跨分割检出 + BGA 过孔阵避障 + 锁定降级
+### Scene 6（3:30 – 4:00）一键全量复现与总结
 * **画面**：
-  - 展示 Case 2（`mipi_diff.epcb2`）运行 `analyze` 与 HTML 看板：高亮红圈标注的 **L2 地平面跨分割（`SPLIT_PLANE_CROSSING`）**、**3W 串扰（`3W_CROSSTALK`）** 和 **90° 拐角（`SHARP_CORNER`）**。
-  - 切到 Case 3（`bga_stress.epcb2`）运行 `tune --group QSPI_BUS` 并打开 `outputs/benchmarks/case3_bga_dense_obstacle/dashboard.html`。
-  - 放大画面展示两点：
-    1. `QSPI_D0` 穿过 8 颗密集 GND 过孔阵，引擎自动扫描出过孔阵右侧的无障碍子窗口，精确补长到 **849.999 mil**（误差仅 0.001 mil）；
-    2. `QSPI_D1_LOCKED` 设为 `locked: true`，引擎拒绝篡改锁定走线，返回 `LOCKED_OR_NO_RUN` 安全降级状态。
+  - 终端运行一键验收脚本：`py scripts/verify_all.py`，展示 **10 个测试模块 46 项自动发现测试全绿 + 5 大基准案例（含真实 `.eprj3`）+ 官方校验全通过**。
+  - 画面停留在 `README.md` 验收表与仓库地址，底部打上 `#嘉立创EDA AI生态热身赛`。
 * **口播 / 字幕**：
-  > 真实板卡经常有复杂约束和异常工况。  
-  > 在 Case 2 的 MIPI 差分对工程里，TraceTune 不仅把时钟差分对内偏斜从 40 mil 调到 0，还自动扫描 Layer 2 参考铜皮，精准定位了高速线跨地平面分割缝隙、相邻 PWM 线的 3W 串扰和 90 度直角。  
-  > 在 Case 3 的极端压力测试里，`QSPI_D0` 被 8 颗密集 BGA 过孔夹住，我们的多子窗口求解器自动绕开过孔阵，在右侧空隙把长度精确补到 849.999 mil；而对于用户锁定的 `QSPI_D1_LOCKED`，引擎严格遵守锁定约束、优雅降级并给出诊断，绝不强行撞线或制造短路。
-
----
-
-### Scene 5（2:45 – 3:20）MCP 生态与多模型兼容框架
-* **画面**：
-  - 展示 `src/tracetune/mcp_server.py` 暴露的 5 个标准 MCP 工具（`tracetune_analyze_pcb` / `tracetune_tune_length` / `tracetune_validate_format` / `tracetune_render_svg` / `tracetune_semantic_diff`）。
-  - 展示 `scripts/run_model_compat_matrix.py` 与 `llm_advisor.py` 中内置的 13 家主流大模型厂商列表（OpenAI / Anthropic / Gemini / DeepSeek / Qwen / 智谱 / Kimi 等）。
-* **口播 / 字幕**：
-  > 除了命令行和 Python SDK，TraceTune 内置零依赖的标准 MCP Server，运行 `tracetune serve-mcp` 就能直接接入 Claude Code、Cursor、Trae、Google Antigravity 或嘉立创专用 Agent。  
-  > 同时我们提供了可选的多模型诊断与策略适配层，统一支持国内外 13 家主流模型厂商，由大模型给出调优策略、由确定性几何内核执行与官方校验闭环，彻底杜绝纯大模型画板产生幻觉。
-
----
-
-### Scene 6（3:20 – 3:45）验收总结、现有限制与一键复现
-* **画面**：
-  - 终端运行一键验收脚本：`python scripts/verify_all.py`，展示 **11/11 测试通过 + 3 大案例全绿 + 官方校验全通过**。
-  - 画面停留在 `README.md` 的目标验收表和仓库地址，底部打上 `#嘉立创EDA AI生态热身赛`。
-* **口播 / 字幕**：
-  > 对照立项目标，核心 6 项指标已全部达成，所有测试和 3 个基准案例均可通过一条 `python scripts/verify_all.py` 命令零依赖一键复现。  
-  > 目前版本的局限在于暂未集成全波 3D 电磁场 S 参数仿真，且极端多层盲埋孔换层布线仍在迭代中，后续会结合社区反馈持续完善。  
-  > 欢迎大家克隆仓库、拿自己的 `.eprj3` 工程实测并提 Issue，感谢评委和各位工程师观看！
+  > 全项目零第三方依赖、MIT 协议开源，一条 `py scripts/verify_all.py` 就能自动跑完 46 项测试（涵盖 P0 几何数学回归、真实子进程 MCP E2E、硬件 CI 门禁和真实 `.eprj3` 实机 DRC）以及全部 5 个基准案例。  
+  > 当前版本暂未集成全波 3D 电磁场 S 参数仿真，极端多层盲埋孔换层布线也在持续完善中。欢迎大家克隆仓库拿自己的 `.eprj3` 实测并提 Issue，感谢评委和各位工程师观看！
