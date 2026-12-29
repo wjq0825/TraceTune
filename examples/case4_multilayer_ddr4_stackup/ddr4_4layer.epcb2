@@ -1,0 +1,17 @@
+{"type":"DOCHEAD","ticket":1,"id":"doc_pcb_case4"}||{"docType":"PCB","uuid":"pcb_case4_ddr4_4layer"}|
+{"type":"META","ticket":2,"id":"META"}||{"title":"case4_ddr4_4layer","uuid":"pcb_case4_ddr4_4layer","board":"Board1","parent":"","source":"","zIndex":0}|
+{"type":"CANVAS","ticket":3,"id":"CANVAS"}||{"originX":0,"originY":0,"unit":"mil","gridXSize":10,"gridYSize":10,"snapXSize":5,"snapYSize":5,"gridType":"DOT","multiGridType":"NONE","highlightValue":0.5,"layerBrightness":1}|
+{"type":"LAYER_PHYS","ticket":4,"id":"[\"LAYER_PHYS\",1]"}||{"material":"FR4-7628","thickness":1.02,"permittivity":4.4,"lossTangent":0.02,"isKeepIsland":false,"zIndex":1}|
+{"type":"LAYER_PHYS","ticket":5,"id":"[\"LAYER_PHYS\",15]"}||{"material":"FR4-7628","thickness":1.02,"permittivity":4.4,"lossTangent":0.02,"isKeepIsland":false,"zIndex":2}|
+{"type":"LAYER_PHYS","ticket":6,"id":"[\"LAYER_PHYS\",16]"}||{"material":"FR4-Core","thickness":2.03,"permittivity":4.4,"lossTangent":0.02,"isKeepIsland":false,"zIndex":3}|
+{"type":"LAYER_PHYS","ticket":7,"id":"[\"LAYER_PHYS\",2]"}||{"material":"FR4-7628","thickness":1.02,"permittivity":4.4,"lossTangent":0.02,"isKeepIsland":false,"zIndex":4}|
+{"type":"POLY","ticket":8,"id":"outline_case4_01"}||{"partitionId":"","groupId":0,"netName":"","layerId":11,"width":10,"path":[0,0,"L",1600,0,1600,800,0,800,0,0],"locked":true,"zIndex":-1,"polyType":"NORMAL"}|
+{"type":"POUR","ticket":9,"id":"pour_gnd_l15_001"}||{"partitionId":"","groupId":0,"netName":"GND","layerId":15,"width":10,"name":"GND_INNER1","order":1,"path":[[20,20,"L",1580,20,1580,780,20,780,20,20],[620,60,"L",700,60,700,220,620,220,620,60]],"pourType":"SOLID","keepIsland":false,"locked":true,"zIndex":-1}|
+{"type":"REGION","ticket":10,"id":"keepout_case4_01"}||{"partitionId":null,"groupId":"0","locked":true,"zIndex":-1,"layerId":1,"width":5,"prohibitType":["TRACK"],"regionType":"PROHIBIT","name":"ANT_KEEPOUT","path":[[300,320,"L",700,320,700,410,300,410,300,320]]}|
+{"type":"NET","ticket":11,"id":"[\"NET\",\"GND\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":null}|
+{"type":"NET","ticket":12,"id":"[\"NET\",\"DDR4_DQ0_L1\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":"DDR4_BYTE0"}|
+{"type":"NET","ticket":13,"id":"[\"NET\",\"DDR4_DQ1_L1\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":"DDR4_BYTE0"}|
+{"type":"NET","ticket":14,"id":"[\"NET\",\"DDR4_DQ2_L16\"]"}||{"netType":null,"specialColor":null,"retLine":true,"differentialName":null,"isPositiveNet":false,"equalLengthGroupName":"DDR4_BYTE0"}|
+{"type":"LINE","ticket":15,"id":"c400000000000001"}||{"partitionId":"","groupId":0,"netName":"DDR4_DQ0_L1","layerId":1,"startX":100,"startY":140,"endX":1100,"endY":140,"width":6.5,"locked":false,"zIndex":-1}|
+{"type":"LINE","ticket":16,"id":"c400000000000002"}||{"partitionId":"","groupId":0,"netName":"DDR4_DQ1_L1","layerId":1,"startX":100,"startY":300,"endX":1100,"endY":300,"width":6.5,"locked":false,"zIndex":-1}|
+{"type":"LINE","ticket":17,"id":"c400000000000003"}||{"partitionId":"","groupId":0,"netName":"DDR4_DQ2_L16","layerId":16,"startX":100,"startY":520,"endX":1100,"endY":520,"width":5.0,"locked":false,"zIndex":-1}|
