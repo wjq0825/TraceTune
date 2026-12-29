@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "tracetune": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "-m",
+        "tracetune.cli",
+        "serve-mcp"
+      ],
+      "env": {
+        "PYTHONPATH": "./src",
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}

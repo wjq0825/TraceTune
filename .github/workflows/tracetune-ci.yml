@@ -1,0 +1,130 @@
+name: TraceTune Hardware CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: tracetune-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-suite:
+    name: Tests & MCP E2E (${{ matrix.os }}, Py ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.12"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify zero-dependency test suite & benchmarks
+        env:
+          PYTHONPATH: src
+          PYTHONUTF8: "1"
+        run: python scripts/verify_all.py
+
+      - name: Run MCP E2E stdio protocol & Hardware CI Gate tests
+        env:
+          PYTHONPATH: src
+          PYTHONUTF8: "1"
+        run: python -m unittest tests/test_mcp_e2e_protocol.py tests/test_ci_gate.py -v
+
+  hardware-ci-gate:
+    name: Hardware CI Quality Gate (SARIF 2.1.0 + PR Summary)
+    needs: test-suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify CI gate catches pre-tuning violations (expected fail)
+        env:
+          PYTHONPATH: src
+          PYTHONUTF8: "1"
+        run: |
+          mkdir -p outputs/ci
+          set +e
+          python -m tracetune.cli ci-gate \
+            examples/case1_ddr_byte_lane/ddr_byte0.epcb2 \
+            --validate-format off \
+            --repo-root . \
+            --sarif outputs/ci/before_tuning.sarif \
+            --summary outputs/ci/before_summary.md
+          rc=$?
+          set -e
+          echo "Pre-tuning CI gate exit code: $rc"
+          if [ "$rc" -eq 0 ]; then
+            echo "ERROR: CI gate unexpectedly passed on flawed pre-tuning board!" >&2
+            exit 1
+          fi
+
+      - name: Auto-tune benchmark board with TraceTune
+        env:
+          PYTHONPATH: src
+          PYTHONUTF8: "1"
+        run: |
+          python -m tracetune.cli tune \
+            examples/case1_ddr_byte_lane/ddr_byte0.epcb2 \
+            --group DDR_BYTE0 \
+            -o outputs/ci/tuned_ddr_byte0.epcb2
+
+      - name: Run strict Hardware CI Gate on tuned board
+        env:
+          PYTHONPATH: src
+          PYTHONUTF8: "1"
+        run: |
+          python -m tracetune.cli ci-gate \
+            outputs/ci/tuned_ddr_byte0.epcb2 \
+            --target-z0 55 \
+            --impedance-tolerance 10 \
+            --validate-format off \
+            --repo-root . \
+            --sarif outputs/ci/tracetune.sarif \
+            --summary outputs/ci/pr_summary.md \
+            --json-out outputs/ci/gate_report.json \
+            --github-step-summary
+
+      - name: Upload SARIF 2.1.0 to GitHub Code Scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: outputs/ci/tracetune.sarif
+          category: tracetune-hardware-ci
+
+      - name: Upload Hardware CI artifacts (SARIF, PR Summary, JSON)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tracetune-hardware-ci-reports
+          path: outputs/ci/
+          retention-days: 14

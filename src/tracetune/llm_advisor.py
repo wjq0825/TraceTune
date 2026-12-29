@@ -1,8 +1,8 @@
 """Optional multi-vendor LLM diagnostic & tuning-policy adapter (zero third-party deps).
 
-Supports 12+ mainstream global & domestic model vendors via 3 unified protocols:
+Supports 13 mainstream global & domestic model vendors via 3 unified protocols:
 - openai_compatible: OpenAI, DeepSeek, Qwen (DashScope), Zhipu GLM, Moonshot Kimi,
-  Doubao (Volcengine), MiniMax, SiliconFlow, xAI Grok, OpenRouter, Ollama/vLLM
+  Doubao (Volcengine Ark), MiniMax, SiliconFlow, xAI Grok, OpenRouter, Ollama/vLLM
 - anthropic: Claude Messages API
 - gemini: Google Gemini GenerateContent API
 """
@@ -13,6 +13,7 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
@@ -29,10 +30,10 @@ class ModelProviderConfig:
 
 BUILTIN_PROVIDERS: dict[str, ModelProviderConfig] = {
     "openai": ModelProviderConfig(
-        "OpenAI", "openai_compatible", "https://api.openai.com/v1/chat/completions", "gpt-4o-mini", "OPENAI_API_KEY"
+        "OpenAI", "openai_compatible", "https://api.openai.com/v1/chat/completions", "gpt-4.1-mini", "OPENAI_API_KEY"
     ),
     "anthropic": ModelProviderConfig(
-        "Anthropic", "anthropic", "https://api.anthropic.com/v1/messages", "claude-3-5-sonnet-latest", "ANTHROPIC_API_KEY"
+        "Anthropic", "anthropic", "https://api.anthropic.com/v1/messages", "claude-sonnet-4-6", "ANTHROPIC_API_KEY"
     ),
     "gemini": ModelProviderConfig(
         "Google Gemini", "gemini", "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", "gemini-2.5-flash", "GEMINI_API_KEY"
@@ -44,28 +45,28 @@ BUILTIN_PROVIDERS: dict[str, ModelProviderConfig] = {
         "Alibaba Qwen", "openai_compatible", "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", "qwen-plus", "DASHSCOPE_API_KEY"
     ),
     "zhipu": ModelProviderConfig(
-        "Zhipu GLM", "openai_compatible", "https://open.bigmodel.cn/api/paas/v4/chat/completions", "glm-4-plus", "ZHIPU_API_KEY"
+        "Zhipu GLM", "openai_compatible", "https://open.bigmodel.cn/api/paas/v4/chat/completions", "glm-4.7", "ZHIPU_API_KEY"
     ),
     "moonshot": ModelProviderConfig(
-        "Moonshot Kimi", "openai_compatible", "https://api.moonshot.cn/v1/chat/completions", "moonshot-v1-8k", "MOONSHOT_API_KEY"
+        "Moonshot Kimi", "openai_compatible", "https://api.moonshot.cn/v1/chat/completions", "kimi-k2", "MOONSHOT_API_KEY"
     ),
     "minimax": ModelProviderConfig(
-        "MiniMax", "openai_compatible", "https://api.minimax.chat/v1/text/chatcompletion_v2", "MiniMax-Text-01", "MINIMAX_API_KEY"
+        "MiniMax", "openai_compatible", "https://api.minimax.chat/v1/text/chatcompletion_v2", "MiniMax-M2", "MINIMAX_API_KEY"
     ),
     "doubao": ModelProviderConfig(
-        "ByteDance Doubao", "openai_compatible", "https://ark.cn-beijing.volces.com/api/v3/chat/completions", "doubao-1-5-pro-32k", "ARK_API_KEY"
+        "ByteDance Doubao", "openai_compatible", "https://ark.cn-beijing.volces.com/api/v3/chat/completions", "doubao-seed-1-6-251015", "ARK_API_KEY"
     ),
     "siliconflow": ModelProviderConfig(
-        "SiliconFlow", "openai_compatible", "https://api.siliconflow.cn/v1/chat/completions", "Qwen/Qwen2.5-72B-Instruct", "SILICONFLOW_API_KEY"
+        "SiliconFlow", "openai_compatible", "https://api.siliconflow.cn/v1/chat/completions", "Qwen/Qwen3-32B", "SILICONFLOW_API_KEY"
     ),
     "grok": ModelProviderConfig(
-        "xAI Grok", "openai_compatible", "https://api.x.ai/v1/chat/completions", "grok-2-latest", "XAI_API_KEY"
+        "xAI Grok", "openai_compatible", "https://api.x.ai/v1/chat/completions", "grok-3-mini", "XAI_API_KEY"
     ),
     "openrouter": ModelProviderConfig(
-        "OpenRouter", "openai_compatible", "https://openrouter.ai/api/v1/chat/completions", "openai/gpt-4o-mini", "OPENROUTER_API_KEY"
+        "OpenRouter", "openai_compatible", "https://openrouter.ai/api/v1/chat/completions", "openai/gpt-4.1-mini", "OPENROUTER_API_KEY"
     ),
     "ollama": ModelProviderConfig(
-        "Ollama Local", "openai_compatible", "http://127.0.0.1:11434/v1/chat/completions", "qwen2.5:7b", "OLLAMA_API_KEY"
+        "Ollama Local", "openai_compatible", "http://127.0.0.1:11434/v1/chat/completions", "qwen3:8b", "OLLAMA_API_KEY"
     ),
 }
 
@@ -124,7 +125,7 @@ def validate_tuning_policy(policy: dict[str, Any], valid_groups: set[str]) -> tu
         ("clearance_mil", 3.0, 30.0),
     ]:
         val = policy.get(key)
-        if not isinstance(val, (int, float)) or not (lo <= float(val) <= hi):
+        if not isinstance(val, (int, float)) or isinstance(val, bool) or not (lo <= float(val) <= hi):
             return False, f"Field '{key}' out of bounds [{lo}, {hi}]: {val}"
     fixes = policy.get("priority_fixes")
     if not isinstance(fixes, list) or not all(isinstance(x, str) for x in fixes):
@@ -190,8 +191,23 @@ def request_tuning_policy(
         headers=headers,
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-        raw = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err_body = ""
+        try:
+            err_body = exc.read().decode("utf-8", errors="replace").strip()
+        except Exception:
+            pass
+        detail = err_body[:800] if err_body else str(exc.reason)
+        raise RuntimeError(
+            f"{provider.vendor} ({provider.model}) HTTP {exc.code}: {detail}"
+        ) from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(
+            f"{provider.vendor} ({provider.model}) request failed: {exc.reason}"
+        ) from exc
 
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
